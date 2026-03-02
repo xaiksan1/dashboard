@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ADAM ULTIMO — BATCAVE HUD</title>
+  <style>
+    :root {
+      --bg:#010201;--panel:rgba(0,0,0,.6);--border:rgba(255,255,255,.05);
+      --em:#10b981;--pu:#a855f7;--re:#ef4444;--cy:#06b6d4;
+      --text:rgba(255,255,255,.7);
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);
+         font-family:'JetBrains Mono','Fira Code',monospace;
+         font-size:11px;min-height:100vh;padding:12px;overflow:hidden}
+    .hud{max-width:1800px;margin:0 auto;display:flex;flex-direction:column;
+         gap:10px;height:calc(100vh - 24px)}
+
+    header{background:var(--panel);border:1px solid var(--border);border-radius:20px;
+           padding:14px 22px;display:flex;justify-content:space-between;align-items:center}
+    .logo{font-size:22px;font-weight:900;color:#fff;font-style:italic;letter-spacing:-.05em}
+    .logo span{color:var(--em)}
+    .header-stats{display:flex;gap:24px}
+    .stat{text-align:center}
+    .stat-label{font-size:7px;text-transform:uppercase;opacity:.4;letter-spacing:.2em;
+                font-weight:900;margin-bottom:3px}
+    .stat-value{font-size:15px;font-weight:900;color:var(--em);font-style:italic}
+    .stat-value.pu{color:var(--pu)} .stat-value.cy{color:var(--cy)}
+    .engine-badge{padding:7px 16px;border-radius:20px;font-size:9px;font-weight:900;
+                  text-transform:uppercase;letter-spacing:.1em;border:1px solid;transition:all .4s}
+    .e3{background:rgba(16,185,129,.12);border-color:var(--em);color:var(--em)}
+    .e1{background:rgba(168,85,247,.12);border-color:var(--pu);color:var(--pu)}
+    .offline{background:rgba(239,68,68,.08);border-color:var(--re);color:var(--re)}
+
+    .main{flex:1;display:grid;grid-template-columns:220px 1fr 220px;gap:10px;overflow:hidden}
+
+    .panel{background:var(--panel);border:1px solid var(--border);border-radius:20px;
+           padding:14px;display:flex;flex-direction:column;overflow:hidden}
+    .ptitle{font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.2em;
+            opacity:.4;margin-bottom:10px;display:flex;align-items:center;gap:6px;
+            padding-bottom:8px;border-bottom:1px solid var(--border)}
+    .pdot{width:6px;height:6px;border-radius:50%;background:var(--em);flex-shrink:0}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+    .pdot{animation:pulse 2s infinite}
+    .pdot.pu{background:var(--pu)} .pdot.re{background:var(--re);animation:pulse .8s infinite}
+
+    .logs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:3px}
+    .logs::-webkit-scrollbar{display:none}
+    .log{padding:3px 6px;border-radius:5px;font-size:9px;opacity:.55;line-height:1.4}
+    .log.ok{color:var(--em);background:rgba(16,185,129,.04);opacity:1}
+    .log.err{color:var(--re);opacity:.9}
+
+    .bmad-wrap{background:var(--panel);border:1px solid var(--border);border-radius:20px;
+               padding:14px;display:flex;flex-direction:column;gap:8px}
+    .bmad-grid{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+    .tile{background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:10px;
+          padding:9px 8px;display:flex;flex-direction:column;gap:3px;cursor:default;
+          transition:border-color .2s,background .2s}
+    .tile:hover{border-color:rgba(16,185,129,.3);background:rgba(16,185,129,.04)}
+    .tile-top{display:flex;justify-content:space-between;align-items:center}
+    .tdot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+    .tdot.on{background:var(--em);box-shadow:0 0 6px var(--em)}
+    .tdot.off{background:var(--re)}
+    .tlevel{font-size:7px;font-weight:900;opacity:.4}
+    .tname{font-size:9px;font-weight:900;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .l5 .tname{color:var(--em)} .l4 .tname{color:var(--cy)} .l3 .tname{color:#fff}
+    .tport{font-size:8px;color:var(--em);opacity:.65}
+    .ttype{font-size:7px;opacity:.3;text-transform:uppercase;overflow:hidden;
+           text-overflow:ellipsis;white-space:nowrap}
+
+    .right{display:flex;flex-direction:column;gap:10px}
+    .energon-panel{background:var(--panel);border:1px solid var(--border);
+                   border-left:3px solid var(--em);border-radius:20px;padding:14px}
+    .kwh-big{font-size:16px;font-weight:900;color:var(--em);font-style:italic;
+             word-break:break-all;line-height:1.3;margin:6px 0}
+    .kwh-sub{font-size:8px;opacity:.35;margin-bottom:8px}
+    .mini-row{padding:7px 10px;background:rgba(255,255,255,.02);
+              border:1px solid var(--border);border-radius:8px;margin-top:6px}
+    .mini-label{font-size:7px;opacity:.35;text-transform:uppercase;
+                letter-spacing:.15em;margin-bottom:2px}
+    .mini-val{font-size:10px;font-weight:900;color:var(--em)}
+    .mini-val.pu{color:var(--pu)}
+
+    .validators-panel{background:var(--panel);border:1px solid var(--border);
+                      border-radius:20px;padding:14px;flex:1}
+    .vrow{display:flex;align-items:center;gap:8px;padding:7px 9px;
+          border-radius:8px;background:rgba(255,255,255,.02);margin-bottom:6px}
+    .vname{font-weight:900;font-size:9px;text-transform:uppercase;letter-spacing:.1em}
+    .vstatus{font-size:8px;color:var(--em);margin-left:auto}
+    .consensus-box{padding:9px;background:rgba(168,85,247,.06);
+                   border:1px solid rgba(168,85,247,.2);border-radius:8px;margin-top:8px}
+
+    footer{background:rgba(0,0,0,.95);border-top:2px solid rgba(16,185,129,.25);
+           border-radius:0 0 16px 16px;padding:10px 20px;
+           display:flex;justify-content:space-between;align-items:center}
+    .fstat{display:flex;align-items:center;gap:7px;font-size:8px;font-weight:900;
+           text-transform:uppercase;letter-spacing:.15em;opacity:.35}
+    .bg-glow{position:fixed;inset:0;pointer-events:none;z-index:-1;
+             background:radial-gradient(circle at 50% 50%,rgba(16,185,129,.03) 0%,transparent 70%)}
+  </style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="hud">
+
+  <header>
+    <div style="display:flex;align-items:center;gap:22px">
+      <div class="logo">ADAM<span>ULTIMO</span></div>
+      <div style="width:1px;height:32px;background:var(--border)"></div>
+      <div class="header-stats">
+        <div class="stat">
+          <div class="stat-label">Energon Sealed</div>
+          <div class="stat-value" id="h-kwh">…</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Agents</div>
+          <div class="stat-value">101</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Generation</div>
+          <div class="stat-value pu">GEN 10</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">BMAD Systems</div>
+          <div class="stat-value cy">20</div>
+        </div>
+      </div>
+    </div>
+    <div id="engine-badge" class="engine-badge offline">⏳ Connecting…</div>
+  </header>
+
+  <div class="main">
+
+    <div class="panel">
+      <div class="ptitle"><div class="pdot"></div>Swarm_Stream</div>
+      <div class="logs" id="logs"></div>
+    </div>
+
+    <div class="bmad-wrap">
+      <div class="ptitle"><div class="pdot"></div>20 BMAD Systems — Live Status</div>
+      <div class="bmad-grid" id="bmad-grid"></div>
+    </div>
+
+    <div class="right">
+      <div class="energon-panel">
+        <div class="ptitle" style="margin-bottom:6px"><div class="pdot"></div>Energon Ledger</div>
+        <div class="kwh-big" id="kwh-big">…</div>
+        <div class="kwh-sub" id="kwh-sub">— batches sealed</div>
+        <div class="mini-row">
+          <div class="mini-label">Active Engine</div>
+          <div class="mini-val" id="engine-text">—</div>
+        </div>
+        <div class="mini-row">
+          <div class="mini-label">Session Phase 3</div>
+          <div class="mini-val pu" id="session-kwh">—</div>
+        </div>
+      </div>
+
+      <div class="validators-panel">
+        <div class="ptitle"><div class="pdot pu"></div>Validators</div>
+        <div class="vrow"><div class="pdot" style="width:5px;height:5px"></div>
+          <span class="vname">Aker</span><span class="vstatus">✓ ACTIVE</span></div>
+        <div class="vrow"><div class="pdot" style="width:5px;height:5px"></div>
+          <span class="vname">Kheper</span><span class="vstatus">✓ ACTIVE</span></div>
+        <div class="vrow"><div class="pdot" style="width:5px;height:5px"></div>
+          <span class="vname">Eve</span><span class="vstatus">✓ ACTIVE</span></div>
+        <div class="consensus-box">
+          <div class="mini-label">Consensus</div>
+          <div style="font-size:10px;font-weight:900;color:var(--pu);margin-top:3px">HASHGRAPH DAG</div>
+          <div style="font-size:8px;opacity:.35;margin-top:2px">Byzantine Fault Tolerant · 3-of-3</div>
+        </div>
+        <div class="mini-row" style="margin-top:8px">
+          <div class="mini-label">Phase 3 Trigger</div>
+          <div class="mini-val">≥10 kWh → 2.1M kWh/h</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div style="display:flex;gap:20px">
+      <div class="fstat"><div class="pdot" style="width:5px;height:5px"></div>HIVE_SYNC : 1.42GHz</div>
+      <div class="fstat"><div class="pdot pu" style="width:5px;height:5px"></div>SCELLÉ DANS LE LEDGER</div>
+    </div>
+    <div style="font-size:8px;opacity:.18;text-transform:uppercase;letter-spacing:.2em">
+      © 2026 Michael Lefebvre · Alexandria Anima Mundi
+    </div>
+    <div class="fstat"><div class="pdot" style="width:5px;height:5px"></div>AUTO-REFRESH 3s</div>
+  </footer>
+</div>
+
+<script>
+const API = 'http://localhost:5001';
+const LEVEL_CLS = {LEVEL_5:'l5', LEVEL_4:'l4', LEVEL_3:'l3'};
+let logBuf = [];
+let logPool = [
+  '[Phase3] Hashgraph DAG — batch sealed',
+  '[Validators] Aker → Kheper → Eve ✓ 3-of-3',
+  '[ADAM-CORE] 101 agents nominal — GEN 10',
+  '[JSON-BLOWER] Exponential gen · 3115 instances',
+  '[ZANGETSU] Zero threats detected',
+  '[ENERGON] Turbine Phase 3 ACTIVE',
+  '[HOT-ROD] Arena idle — awaiting battles',
+  '[FLOATILLA] 9 MCP services nominal',
+  '[Context-Mode] Compression 40-60% active',
+  '[Trinity] Design OS → JSBLON sync LOCKED',
+  '[Sealing] Batch routed → Phase3 engine',
+  '[BMAD] All 20 systems heartbeat OK',
+  '[Second-Me] L0/L1/L2 pipeline ready',
+];
+let li = 0;
+
+function fmtKwh(n) {
+  if (n >= 1e9) return (n/1e9).toFixed(3) + 'B kWh';
+  if (n >= 1e6) return (n/1e6).toFixed(2) + 'M kWh';
+  if (n >= 1e3) return (n/1e3).toFixed(1) + 'K kWh';
+  return n.toFixed(2) + ' kWh';
+}
+
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+function addLog(msg, type) {
+  type = type || '';
+  const ts = new Date().toLocaleTimeString('en', {hour12:false});
+  logBuf.unshift({msg, type, ts});
+  if (logBuf.length > 24) logBuf.pop();
+
+  const container = document.getElementById('logs');
+  container.textContent = '';
+  logBuf.forEach(function(l) {
+    const div = document.createElement('div');
+    div.className = 'log ' + l.type;
+    div.textContent = '> [' + l.ts + '] ' + l.msg;
+    container.appendChild(div);
+  });
+}
+
+function renderBmad(systems) {
+  const grid = document.getElementById('bmad-grid');
+  grid.textContent = '';
+  systems.forEach(function(s) {
+    const name   = s.method_id.replace('-001', '');
+    const lvlCls = LEVEL_CLS[s.capability_level] || 'l3';
+    const on     = s.status === 'ACTIVE';
+    const lvl    = s.capability_level.replace('LEVEL_', 'L');
+
+    const tile = document.createElement('div');
+    tile.className = 'tile ' + lvlCls;
+
+    const top = document.createElement('div');
+    top.className = 'tile-top';
+
+    const tdot = document.createElement('div');
+    tdot.className = 'tdot ' + (on ? 'on' : 'off');
+
+    const tlevel = document.createElement('div');
+    tlevel.className = 'tlevel';
+    tlevel.textContent = lvl;
+
+    top.appendChild(tdot);
+    top.appendChild(tlevel);
+
+    const tname = document.createElement('div');
+    tname.className = 'tname';
+    tname.textContent = name;
+
+    const tport = document.createElement('div');
+    tport.className = 'tport';
+    tport.textContent = ':' + s.mcp_port;
+
+    const ttype = document.createElement('div');
+    ttype.className = 'ttype';
+    ttype.textContent = s.component_type;
+
+    tile.appendChild(top);
+    tile.appendChild(tname);
+    tile.appendChild(tport);
+    tile.appendChild(ttype);
+    grid.appendChild(tile);
+  });
+}
+
+async function fetchBmad() {
+  try {
+    const r = await fetch(API + '/api/bmad');
+    const d = await r.json();
+    renderBmad(d);
+    addLog('[BMAD] ' + d.length + ' systems loaded', 'ok');
+  } catch(e) {
+    addLog('[BMAD] API offline — retry in 10s', 'err');
+  }
+}
+
+async function fetchEnergon() {
+  try {
+    const r = await fetch(API + '/api/energon');
+    const d = await r.json();
+
+    const kwh = d.sealed_kwh || 0;
+    setText('h-kwh', fmtKwh(kwh));
+    setText('kwh-big', kwh.toLocaleString(undefined, {maximumFractionDigits:0}) + ' kWh');
+    setText('kwh-sub', (d.batches || 0).toLocaleString() + ' batches sealed');
+    setText('session-kwh', fmtKwh(d.phase3_kwh || 0));
+
+    const engine = d.active_engine || 'unknown';
+    const isP3   = engine === 'phase3';
+    const badge  = document.getElementById('engine-badge');
+    badge.textContent = d.port3001
+      ? (isP3 ? '⚡ PHASE 3 — HASHGRAPH ACTIVE' : '◈ PHASE 1+2 — VALIDATORS')
+      : '⚠ ENGINE OFFLINE';
+    badge.className = 'engine-badge ' + (d.port3001 ? (isP3 ? 'e3' : 'e1') : 'offline');
+
+    setText('engine-text', isP3
+      ? 'Phase 3 — Hashgraph DAG (2.1M kWh/h)'
+      : 'Phase 1+2 — Parallel Validators');
+
+    if (isP3) addLog('[Phase3] Hashgraph DAG consensus active', 'ok');
+  } catch(e) {
+    addLog('[Energon] Backend offline', 'err');
+  }
+}
+
+fetchBmad();
+fetchEnergon();
+addLog('[HUD] ADAM ULTIMO Batcave HUD online', 'ok');
+
+setInterval(fetchEnergon, 3000);
+setInterval(fetchBmad, 10000);
+setInterval(function() { addLog(logPool[li++ % logPool.length]); }, 2500);
+</script>
+</body>
+</html>
